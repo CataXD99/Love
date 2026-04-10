@@ -1,0 +1,968 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>For my Sarah<3  </title>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;1,400&family=Petit+Formal+Script&family=DM+Sans:wght@300;400&display=swap" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <style>
+        :root {
+            --bg: #fff5f7;
+            --rose: #e8405a;
+            --rose-light: #ffb3c1;
+            --rose-pale: #ffd6df;
+            --gold: #d4a853;
+            --cream: #fffaf0;
+            --text: #3a2040;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        html { background: #fff5f7; }
+        body {
+            overflow: hidden;
+            position: relative;
+        }
+
+        /* animated gradient orbs behind everything */
+        body::before, body::after {
+            content: '';
+            position: fixed;
+            border-radius: 50%;
+            filter: blur(70px);
+            pointer-events: none;
+            z-index: 0;
+        }
+        body::before {
+            width: 60vw; height: 60vw;
+            background: radial-gradient(circle, #ffd6df 0%, #ffb3c1 50%, transparent 75%);
+            top: -15vw; left: -10vw;
+            animation: driftA 9s ease-in-out infinite alternate;
+        }
+        body::after {
+            width: 50vw; height: 50vw;
+            background: radial-gradient(circle, #fff0fa 0%, #ffe4f0 50%, transparent 75%);
+            bottom: -10vw; right: -10vw;
+            animation: driftB 11s ease-in-out infinite alternate;
+        }
+        @keyframes driftA {
+            0%   { transform: translate(0, 0) scale(1); }
+            50%  { transform: translate(8vw, 6vh) scale(1.1); }
+            100% { transform: translate(3vw, 12vh) scale(0.95); }
+        }
+        @keyframes driftB {
+            0%   { transform: translate(0, 0) scale(1); }
+            50%  { transform: translate(-6vw, -8vh) scale(1.12); }
+            100% { transform: translate(-10vw, -3vh) scale(0.9); }
+        }
+
+        /* third mid orb for depth */
+        #bg-orb {
+            position: fixed;
+            width: 40vw; height: 40vw;
+            border-radius: 50%;
+            background: radial-gradient(circle, #ffe8d0 0%, #ffd6df 60%, transparent 80%);
+            filter: blur(60px);
+            top: 40%; left: 40%;
+            transform: translate(-50%, -50%);
+            pointer-events: none;
+            z-index: 0;
+            animation: driftC 13s ease-in-out infinite alternate;
+        }
+        @keyframes driftC {
+            0%   { transform: translate(-50%, -50%) scale(1); opacity: 0.6; }
+            50%  { transform: translate(-40%, -60%) scale(1.15); opacity: 0.9; }
+            100% { transform: translate(-60%, -45%) scale(0.9); opacity: 0.5; }
+        }
+
+        /* ===== PETALS BACKGROUND ===== */
+        .petal {
+            position: fixed;
+            width: 10px;
+            height: 14px;
+            background: var(--rose-pale);
+            border-radius: 50% 0 50% 0;
+            opacity: 0;
+            pointer-events: none;
+            animation: falling linear infinite;
+        }
+        @keyframes falling {
+            0%   { transform: translateY(-40px) rotate(0deg); opacity: 0.7; }
+            100% { transform: translateY(110vh) rotate(360deg); opacity: 0; }
+        }
+
+        /* ===== SIDE FLOWERS ===== */
+        .flowers-left, .flowers-right {
+            position: fixed;
+            bottom: 0;
+            display: flex;
+            flex-direction: column;
+            gap: 0;
+            z-index: 1;
+            pointer-events: none;
+        }
+        .flowers-left { left: 0; transform-origin: bottom left; }
+        .flowers-right { right: 0; transform-origin: bottom right; transform: scaleX(-1); }
+
+        /* ===== CENTER STAGE ===== */
+        #stage {
+            position: relative;
+            z-index: 10;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        /* ===== STAGE 1: GIFT ===== */
+        #gift-section {
+            text-align: center;
+            cursor: pointer;
+            user-select: none;
+        }
+        #gift-section h1 {
+            font-family: 'Playfair Display', serif;
+            font-size: 2rem;
+            color: var(--rose);
+            margin-bottom: 18px;
+            letter-spacing: -0.5px;
+        }
+        #svg-gift {
+            width: 180px;
+            height: 180px;
+            filter: drop-shadow(0 14px 28px rgba(232,64,90,0.25));
+            display: block;
+            margin: 0 auto;
+        }
+        .tap-hint {
+            margin-top: 22px;
+            color: var(--rose);
+            font-size: 1rem;
+            font-weight: 300;
+        }
+        .tap-hint strong { font-weight: 700; }
+
+        /* progress ring */
+        #progress-ring {
+            position: relative;
+            width: 200px;
+            height: 200px;
+            margin: 0 auto;
+        }
+        #ring-svg {
+            position: absolute;
+            top: -10px; left: -10px;
+            width: 220px; height: 220px;
+            transform: rotate(-90deg);
+        }
+        #progress-ring circle {
+            fill: none;
+            stroke-width: 4;
+        }
+        #ring-bg { stroke: var(--rose-pale); }
+        #ring-fill {
+            stroke: var(--rose);
+            stroke-dasharray: 659; /* 2π×105 */
+            stroke-dashoffset: 659;
+            stroke-linecap: round;
+            transition: stroke-dashoffset 0.3s ease;
+        }
+
+        /* ===== STAGE 2: ENVELOPE ===== */
+        #envelope-section {
+            display: none;
+            opacity: 0;
+            flex-direction: column;
+            align-items: center;
+            gap: 20px;
+        }
+
+        #env-hint {
+            font-family: 'Playfair Display', serif;
+            font-style: italic;
+            color: var(--rose);
+            font-size: 1.1rem;
+            opacity: 0;
+            transition: opacity 0.5s;
+        }
+
+        .env-wrap {
+            position: relative;
+            width: 360px;
+            height: 240px;
+            cursor: pointer;
+        }
+
+        /* BACK */
+        .env-back {
+            position: absolute; inset: 0;
+            background: linear-gradient(160deg, #ffcdd8 0%, var(--rose-pale) 100%);
+            border-radius: 14px;
+            box-shadow: 0 20px 50px rgba(232,64,90,0.18);
+            z-index: 1;
+        }
+        /* decorative seal */
+        .env-seal {
+            position: absolute;
+            bottom: 18px; left: 50%;
+            transform: translateX(-50%);
+            width: 44px; height: 44px;
+            background: var(--rose);
+            border-radius: 50%;
+            display: flex; align-items: center; justify-content: center;
+            z-index: 5;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+            font-size: 1.4rem;
+            color: #fff;
+            transition: transform 0.3s, opacity 0.3s;
+        }
+
+        /* SIDE FLAPS */
+        .env-front {
+            position: absolute; inset: 0;
+            z-index: 3;
+            pointer-events: none;
+            overflow: hidden;
+            border-radius: 14px;
+        }
+        .env-front::before {
+            content: '';
+            position: absolute;
+            bottom: 0; left: 0; right: 0;
+            height: 0;
+            border-left: 180px solid transparent;
+            border-right: 180px solid transparent;
+            border-bottom: 120px solid #ffa8b8;
+        }
+        .env-front::after {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0;
+            height: 0;
+            border-left: 180px solid transparent;
+            border-right: 180px solid transparent;
+            border-top: 120px solid #ffb8c6;
+        }
+
+        /* TOP FLAP */
+        .env-flap {
+            position: absolute;
+            top: 0; left: 0;
+            width: 0; height: 0;
+            border-left: 180px solid transparent;
+            border-right: 180px solid transparent;
+            border-top: 130px solid #ff8fa3;
+            transform-origin: top center;
+            z-index: 6;
+            filter: drop-shadow(0 4px 6px rgba(0,0,0,0.08));
+        }
+
+        /* LETTER — sits behind everything, slides up when envelope opens */
+        .letter-card {
+            position: absolute;
+            top: 16px; left: 16px;
+            width: calc(100% - 32px);
+            height: calc(100% - 32px);
+            background: var(--cream);
+            border-radius: 8px;
+            z-index: 2;
+            overflow: hidden;
+            box-shadow: inset 0 0 0 1px rgba(212,168,83,0.2);
+        }
+
+        /* ===== STAGE 3: FULL LETTER ===== */
+        #letter-modal {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(58,32,64,0.45);
+            backdrop-filter: blur(6px);
+            z-index: 100;
+            justify-content: center;
+            align-items: center;
+        }
+        #letter-modal.open { display: flex; }
+
+        .letter-paper {
+            background: var(--cream);
+            border-radius: 16px;
+            width: min(500px, 92vw);
+            max-height: 80vh;
+            padding: 48px 44px 44px;
+            box-shadow: 0 30px 80px rgba(0,0,0,0.2), 0 0 0 1px rgba(212,168,83,0.3);
+            position: relative;
+            overflow-y: auto;
+            text-align: left;
+        }
+        /* ruled lines */
+        .letter-paper::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background-image: repeating-linear-gradient(
+                transparent, transparent 31px, rgba(212,168,83,0.2) 32px
+            );
+            background-position: 0 56px;
+            pointer-events: none;
+            border-radius: 16px;
+        }
+        .letter-paper h2 {
+            font-family: 'Playfair Display', serif;
+            font-size: 1.6rem;
+            color: var(--rose);
+            margin-bottom: 20px;
+        }
+        #letter-text {
+            font-family: 'Petit Formal Script', cursive;
+            font-size: 1.25rem;
+            color: var(--text);
+            line-height: 2.1;
+            white-space: pre-wrap;
+            position: relative;
+        }
+        .cursor {
+            display: inline-block;
+            width: 2px; height: 1.1em;
+            background: var(--rose);
+            animation: blink 0.7s step-end infinite;
+            vertical-align: middle;
+            margin-left: 1px;
+        }
+        @keyframes blink { 50% { opacity: 0; } }
+
+        #close-letter {
+            position: absolute;
+            top: 16px; right: 18px;
+            background: none; border: none;
+            font-size: 1.4rem; color: #aaa;
+            cursor: pointer;
+            transition: color 0.2s, transform 0.2s;
+        }
+        #close-letter:hover { color: var(--rose); transform: scale(1.15); }
+
+        /* ===== FLOATING HEARTS ===== */
+        .heart-float {
+            position: fixed;
+            pointer-events: none;
+            font-size: 1.6rem;
+            animation: floatUp 1.2s ease-out forwards;
+            z-index: 999;
+        }
+        @keyframes floatUp {
+            0%   { opacity: 1; transform: translateY(0) scale(1); }
+            100% { opacity: 0; transform: translateY(-100px) scale(0.5); }
+        }
+
+        /* ===== UTILS ===== */
+        .hidden { display: none !important; }
+
+        /* ===== MOBILE RESPONSIVE ===== */
+        @media (max-width: 600px) {
+            body { align-items: flex-start; }
+
+            #stage {
+                width: 100vw;
+                min-height: 100vh;
+                padding-top: 48px;
+                align-items: flex-start;
+            }
+
+            #gift-section h1 { font-size: 1.3rem; margin-bottom: 10px; }
+
+            #progress-ring { width: 130px; height: 130px; }
+            #ring-svg { width: 150px; height: 150px; top: -10px; left: -10px; }
+            #svg-gift { width: 110px; height: 110px; }
+
+            .tap-hint { font-size: 0.88rem; margin-top: 12px; }
+
+            /* flowers: fixed width, full height, don't overflow inward */
+            .flowers-left, .flowers-right { width: 70px; }
+            .flowers-left svg,
+            .flowers-right svg { width: 70px; height: 100vh; }
+
+            /* envelope */
+            #envelope-section { gap: 12px; }
+            .env-wrap { width: 260px; height: 175px; }
+            .env-front::before {
+                border-left-width: 130px;
+                border-right-width: 130px;
+                border-bottom-width: 88px;
+            }
+            .env-front::after {
+                border-left-width: 130px;
+                border-right-width: 130px;
+                border-top-width: 88px;
+            }
+            .env-flap {
+                border-left-width: 130px;
+                border-right-width: 130px;
+                border-top-width: 94px;
+            }
+            #env-hint { font-size: 0.88rem; }
+
+            /* letter modal */
+            .letter-paper { padding: 36px 20px 26px; }
+            .letter-paper h2 { font-size: 1.2rem; }
+            #letter-text { font-size: 1rem; line-height: 2; }
+        }
+
+        @media (max-width: 380px) {
+            #gift-section h1 { font-size: 1.15rem; }
+            #progress-ring { width: 115px; height: 115px; }
+            #ring-svg { width: 135px; height: 135px; }
+            #svg-gift { width: 95px; height: 95px; }
+
+            .flowers-left, .flowers-right { width: 55px; }
+            .flowers-left svg,
+            .flowers-right svg { width: 55px; height: 100vh; }
+
+            .env-wrap { width: 220px; height: 150px; }
+            .env-front::before {
+                border-left-width: 110px;
+                border-right-width: 110px;
+                border-bottom-width: 75px;
+            }
+            .env-front::after {
+                border-left-width: 110px;
+                border-right-width: 110px;
+                border-top-width: 75px;
+            }
+            .env-flap {
+                border-left-width: 110px;
+                border-right-width: 110px;
+                border-top-width: 80px;
+            }
+        }
+        /* ===== MUSIC BUTTON ===== */
+        #music-btn {
+            display: none;
+            position: fixed;
+            top: 14px; left: 14px;
+            z-index: 9999;
+            width: 40px; height: 40px;
+            border-radius: 50%;
+            border: none;
+            background: rgba(255,255,255,0.75);
+            backdrop-filter: blur(8px);
+            box-shadow: 0 2px 12px rgba(232,64,90,0.18);
+            cursor: pointer;
+            font-size: 1.1rem;
+            transition: transform 0.2s, background 0.2s;
+            align-items: center; justify-content: center;
+        }
+        #music-btn:hover { transform: scale(1.12); background: rgba(255,255,255,0.95); }
+    </style>
+</head>
+<body>
+
+<audio id="bg-music" loop src="music.mp3"></audio>
+<button id="music-btn" title="Toggle music">🎵</button>
+
+<div id="bg-orb"></div>
+
+<!-- FALLING PETALS (JS generated) -->
+
+<!-- FLOWER LEFT -->
+<div class="flowers-left">
+    <svg width="160" height="435" viewBox="0 65 160 435">
+        <!-- Stem -->
+        <path d="M80 500 Q70 350 90 260 Q100 200 80 120" stroke="#c0856a" stroke-width="5" fill="none" stroke-linecap="round"/>
+        <path d="M80 420 Q40 380 30 340" stroke="#c0856a" stroke-width="4" fill="none" stroke-linecap="round"/>
+        <path d="M85 330 Q120 290 130 250" stroke="#c0856a" stroke-width="4" fill="none" stroke-linecap="round"/>
+        <!-- Leaves -->
+        <ellipse cx="45" cy="355" rx="28" ry="14" fill="#6dbf6d" transform="rotate(-35 45 355)"/>
+        <ellipse cx="118" cy="265" rx="28" ry="14" fill="#5aad5a" transform="rotate(40 118 265)"/>
+        <!-- Rose 1 (main, top) -->
+        <circle cx="80" cy="100" r="28" fill="#ff7a95"/>
+        <circle cx="68" cy="90" r="18" fill="#ff4d6d"/>
+        <circle cx="88" cy="86" r="16" fill="#e03c5f"/>
+        <circle cx="80" cy="80" r="13" fill="#ff6b85"/>
+        <circle cx="80" cy="78" r="7" fill="#ffd6e0"/>
+        <!-- Petals around -->
+        <ellipse cx="56" cy="85" rx="13" ry="9" fill="#ff8fa3" transform="rotate(-25 56 85)"/>
+        <ellipse cx="104" cy="85" rx="13" ry="9" fill="#ff8fa3" transform="rotate(25 104 85)"/>
+        <ellipse cx="80" cy="60" rx="10" ry="15" fill="#ff8fa3"/>
+        <ellipse cx="80" cy="118" rx="10" ry="14" fill="#ffb3c1"/>
+        <!-- Rose 2 (side) -->
+        <circle cx="32" cy="338" r="18" fill="#ff7a95"/>
+        <circle cx="26" cy="330" r="12" fill="#ff4d6d"/>
+        <circle cx="36" cy="327" r="10" fill="#e03c5f"/>
+        <circle cx="32" cy="322" r="7" fill="#ffd6e0"/>
+        <ellipse cx="20" cy="328" rx="9" ry="6" fill="#ff8fa3" transform="rotate(-20 20 328)"/>
+        <ellipse cx="43" cy="328" rx="9" ry="6" fill="#ff8fa3" transform="rotate(20 43 328)"/>
+        <!-- Rose 3 (right branch) -->
+        <circle cx="125" cy="242" r="20" fill="#ffb3c1"/>
+        <circle cx="118" cy="234" r="13" fill="#ff6b85"/>
+        <circle cx="130" cy="230" r="11" fill="#e03c5f"/>
+        <circle cx="125" cy="226" r="7" fill="#ffd6e0"/>
+        <ellipse cx="112" cy="232" rx="10" ry="6" fill="#ff8fa3" transform="rotate(-15 112 232)"/>
+        <ellipse cx="138" cy="232" rx="10" ry="6" fill="#ff8fa3" transform="rotate(15 138 232)"/>
+        <!-- Small buds -->
+        <ellipse cx="72" cy="155" rx="10" ry="13" fill="#ff7a95"/>
+        <ellipse cx="72" cy="148" rx="7" ry="8" fill="#ff4d6d"/>
+        <ellipse cx="95" cy="175" rx="8" ry="11" fill="#ffb3c1"/>
+    </svg>
+</div>
+
+<div class="flowers-right">
+    <svg width="160" height="435" viewBox="0 65 160 435">
+        <path d="M80 500 Q70 350 90 260 Q100 200 80 120" stroke="#c0856a" stroke-width="5" fill="none" stroke-linecap="round"/>
+        <path d="M80 420 Q40 380 30 340" stroke="#c0856a" stroke-width="4" fill="none" stroke-linecap="round"/>
+        <path d="M85 330 Q120 290 130 250" stroke="#c0856a" stroke-width="4" fill="none" stroke-linecap="round"/>
+        <ellipse cx="45" cy="355" rx="28" ry="14" fill="#6dbf6d" transform="rotate(-35 45 355)"/>
+        <ellipse cx="118" cy="265" rx="28" ry="14" fill="#5aad5a" transform="rotate(40 118 265)"/>
+        <circle cx="80" cy="100" r="28" fill="#ff7a95"/>
+        <circle cx="68" cy="90" r="18" fill="#ff4d6d"/>
+        <circle cx="88" cy="86" r="16" fill="#e03c5f"/>
+        <circle cx="80" cy="80" r="13" fill="#ff6b85"/>
+        <circle cx="80" cy="78" r="7" fill="#ffd6e0"/>
+        <ellipse cx="56" cy="85" rx="13" ry="9" fill="#ff8fa3" transform="rotate(-25 56 85)"/>
+        <ellipse cx="104" cy="85" rx="13" ry="9" fill="#ff8fa3" transform="rotate(25 104 85)"/>
+        <ellipse cx="80" cy="60" rx="10" ry="15" fill="#ff8fa3"/>
+        <ellipse cx="80" cy="118" rx="10" ry="14" fill="#ffb3c1"/>
+        <circle cx="32" cy="338" r="18" fill="#ff7a95"/>
+        <circle cx="26" cy="330" r="12" fill="#ff4d6d"/>
+        <circle cx="36" cy="327" r="10" fill="#e03c5f"/>
+        <circle cx="32" cy="322" r="7" fill="#ffd6e0"/>
+        <ellipse cx="20" cy="328" rx="9" ry="6" fill="#ff8fa3" transform="rotate(-20 20 328)"/>
+        <ellipse cx="43" cy="328" rx="9" ry="6" fill="#ff8fa3" transform="rotate(20 43 328)"/>
+        <circle cx="125" cy="242" r="20" fill="#ffb3c1"/>
+        <circle cx="118" cy="234" r="13" fill="#ff6b85"/>
+        <circle cx="130" cy="230" r="11" fill="#e03c5f"/>
+        <circle cx="125" cy="226" r="7" fill="#ffd6e0"/>
+        <ellipse cx="112" cy="232" rx="10" ry="6" fill="#ff8fa3" transform="rotate(-15 112 232)"/>
+        <ellipse cx="138" cy="232" rx="10" ry="6" fill="#ff8fa3" transform="rotate(15 138 232)"/>
+        <ellipse cx="72" cy="155" rx="10" ry="13" fill="#ff7a95"/>
+        <ellipse cx="72" cy="148" rx="7" ry="8" fill="#ff4d6d"/>
+        <ellipse cx="95" cy="175" rx="8" ry="11" fill="#ffb3c1"/>
+    </svg>
+</div>
+
+<!-- STAGE -->
+<div id="stage">
+
+    <!-- GIFT -->
+    <div id="gift-section">
+        <h1 style="font-size: 44px;">For Sarah <3 </h1>
+        <div id="progress-ring">
+            <svg id="ring-svg" viewBox="0 0 220 220">
+                <circle id="ring-bg" cx="110" cy="110" r="105"/>
+                <circle id="ring-fill" cx="110" cy="110" r="105"/>
+            </svg>
+            <svg id="svg-gift" viewBox="0 0 100 100">
+                <!-- box shadow base -->
+                <rect x="15" y="38" width="70" height="52" rx="6" fill="#c43050" opacity="0.3"/>
+                <!-- box body -->
+                <rect x="15" y="35" width="70" height="52" rx="6" fill="#ff4d6d"/>
+                <!-- box sheen -->
+                <rect x="15" y="35" width="70" height="18" rx="6" fill="#ff6b85"/>
+                <!-- ribbon vertical -->
+                <rect x="44" y="35" width="12" height="52" rx="3" fill="#fff" opacity="0.85"/>
+                <!-- lid -->
+                <rect x="10" y="26" width="80" height="14" rx="4" fill="#e03c5f"/>
+                <!-- ribbon horizontal on lid -->
+                <rect x="10" y="30" width="80" height="6" rx="2" fill="#fff" opacity="0.85"/>
+                <!-- bow left -->
+                <path d="M50 26 C35 4, 12 14, 42 26 Z" fill="#fff" opacity="0.9"/>
+                <!-- bow right -->
+                <path d="M50 26 C65 4, 88 14, 58 26 Z" fill="#ffe4e8" opacity="0.9"/>
+                <!-- bow knot -->
+                <circle cx="50" cy="25" r="5" fill="#e03c5f" stroke="#fff" stroke-width="2"/>
+                <!-- shine -->
+                <ellipse cx="30" cy="50" rx="6" ry="10" fill="#fff" opacity="0.1" transform="rotate(-20 30 50)"/>
+            </svg>
+        </div>
+        <p class="tap-hint">Tap the gift <strong><span id="clicks-left">10</span></strong> times!</p>
+    </div>
+
+    <!-- ENVELOPE -->
+    <div id="envelope-section">
+        <p id="env-hint">Click the envelope to open it ✉️</p>
+        <div class="env-wrap" id="env-wrap">
+            <div class="env-flap"></div>
+            <div class="env-front"></div>
+            <div class="env-back"></div>
+            <div class="env-seal">💌</div>
+            <div class="letter-card"></div>
+        </div>
+    </div>
+</div>
+
+<!-- LETTER MODAL -->
+<div id="letter-modal">
+    <div class="letter-paper">
+        <button id="close-letter">✕</button>
+        <h2>For you 🌹</h2>
+        <div id="letter-text"></div>
+    </div>
+</div>
+
+<script>
+/* ============================
+   CONFIG — edit message here
+   ============================ */
+const MESSAGE = `My dearest,
+
+Happy Birthday! 🎂
+
+I built this little corner of the internet just for you, because you deserve something as special and unique as you are.
+
+Every petal, every animation, every tiny detail — all made while thinking of how lucky I am to have you in my life.
+
+You make every ordinary day feel like a celebration.
+
+Thank you for being exactly who you are. ❤️
+
+With all my love,
+Always yours`;
+
+/* ============================ */
+
+const TOTAL_TAPS = 10;
+let tapsLeft = TOTAL_TAPS;
+const circumference = 2 * Math.PI * 105; // ~659.7
+
+const giftSection     = document.getElementById('gift-section');
+const envelopeSection = document.getElementById('envelope-section');
+const envWrap         = document.getElementById('env-wrap');
+const letterModal     = document.getElementById('letter-modal');
+const letterText      = document.getElementById('letter-text');
+const closeLetter     = document.getElementById('close-letter');
+const clicksLeft      = document.getElementById('clicks-left');
+const ringFill        = document.getElementById('ring-fill');
+const giftSvg         = document.getElementById('svg-gift');
+
+/* ---- Falling petals ---- */
+function spawnPetals() {
+    for (let i = 0; i < 18; i++) {
+        const p = document.createElement('div');
+        p.className = 'petal';
+        p.style.cssText = `
+            left: ${Math.random() * 100}vw;
+            animation-duration: ${4 + Math.random() * 6}s;
+            animation-delay: ${Math.random() * 8}s;
+            transform: rotate(${Math.random() * 360}deg);
+            opacity: ${0.4 + Math.random() * 0.5};
+            background: hsl(${340 + Math.random() * 20}, 100%, ${85 + Math.random() * 10}%);
+        `;
+        document.body.appendChild(p);
+    }
+}
+spawnPetals();
+
+/* ---- Flower sway ---- */
+gsap.to('.flowers-left', { rotation: 4, duration: 3, repeat: -1, yoyo: true, ease: 'sine.inOut', transformOrigin: 'bottom left' });
+gsap.to('.flowers-right', { rotation: -1.5, duration: 3.5, repeat: -1, yoyo: true, ease: 'sine.inOut', transformOrigin: 'bottom right' });
+
+/* ---- Gift pulse ---- */
+gsap.to(giftSvg, { scale: 1.06, duration: 0.9, repeat: -1, yoyo: true, ease: 'power1.inOut' });
+
+/* ---- Update progress ring ---- */
+function updateRing() {
+    const progress = (TOTAL_TAPS - tapsLeft) / TOTAL_TAPS;
+    const offset = circumference * (1 - progress);
+    ringFill.style.strokeDashoffset = offset;
+}
+ringFill.style.strokeDasharray = circumference;
+ringFill.style.strokeDashoffset = circumference;
+
+/* ---- Floating heart on tap ---- */
+function spawnHeart(x, y) {
+    const emojis = ['❤️','💕'];
+    const el = document.createElement('div');
+    el.className = 'heart-float';
+    el.textContent = emojis[Math.floor(Math.random() * emojis.length)];
+    el.style.left = x + 'px';
+    el.style.top  = y + 'px';
+    document.body.appendChild(el);
+    el.addEventListener('animationend', () => el.remove());
+}
+
+/* ---- TAP LOGIC ---- */
+giftSection.addEventListener('click', (e) => {
+    if (tapsLeft <= 0) return;
+    tapsLeft--;
+    clicksLeft.textContent = tapsLeft;
+    updateRing();
+
+    spawnHeart(e.clientX - 16, e.clientY - 30);
+
+    gsap.fromTo(giftSvg,
+        { scaleX: 1.25, scaleY: 0.8 },
+        { scaleX: 1, scaleY: 1, duration: 0.4, ease: 'elastic.out(1, 0.3)' }
+    );
+
+    if (tapsLeft === 0) {
+        giftSection.style.pointerEvents = 'none';
+        setTimeout(showEnvelope, 300);
+    }
+});
+
+/* ---- FIREWORKS ---- */
+function fireRocket(originX, originY, colors) {
+    // The rocket trail — small burst shooting upward
+    confetti({
+        particleCount: 8,
+        angle: 90,
+        spread: 8,
+        startVelocity: 55,
+        decay: 0.92,
+        scalar: 0.6,
+        colors: ['#ffffff', '#ffe0ea'],
+        origin: { x: originX, y: originY }
+    });
+
+    // Schedule the explosion at the peak
+    setTimeout(() => {
+        confetti({
+            particleCount: 80,
+            angle: 90,
+            spread: 360,
+            startVelocity: 28,
+            decay: 0.88,
+            scalar: 1.1,
+            ticks: 80,
+            gravity: 0.9,
+            colors,
+            origin: { x: originX, y: originY - 0.3 }
+        });
+        // Second smaller burst for sparkle tail
+        confetti({
+            particleCount: 30,
+            angle: 90,
+            spread: 360,
+            startVelocity: 14,
+            decay: 0.92,
+            scalar: 0.7,
+            ticks: 60,
+            colors: ['#fff', '#ffd6df'],
+            origin: { x: originX, y: originY - 0.3 }
+        });
+    }, 500);
+}
+
+function launchFireworks() {
+    const palettes = [
+        ['#ff4d6d','#ff8fa3','#fff'],
+        ['#d4a853','#ffe08a','#fff'],
+        ['#ff4d6d','#d4a853','#ffb3c1'],
+        ['#ff8fa3','#ffe08a','#ffd6df'],
+    ];
+
+    // Staggered rockets from different positions
+    const rockets = [
+        { x: 0.2,  y: 1.0, delay: 0   },
+        { x: 0.8,  y: 1.0, delay: 280  },
+        { x: 0.5,  y: 1.0, delay: 560  },
+        { x: 0.15, y: 1.0, delay: 900  },
+        { x: 0.85, y: 1.0, delay: 1100 },
+        { x: 0.35, y: 1.0, delay: 1400 },
+        { x: 0.65, y: 1.0, delay: 1600 },
+    ];
+
+    rockets.forEach(({ x, y, delay }, i) => {
+        setTimeout(() => {
+            fireRocket(x, y, palettes[i % palettes.length]);
+        }, delay);
+    });
+}
+
+/* ---- SHOW ENVELOPE ---- */
+function showEnvelope() {
+    // Initial confetti burst
+    confetti({
+        particleCount: 180,
+        spread: 80,
+        colors: ['#ff4d6d','#ffb3c1','#d4a853','#fff'],
+        origin: { y: 0.5 }
+    });
+
+    // Fireworks rockets after confetti settles
+    setTimeout(launchFireworks, 600);
+
+    const tl = gsap.timeline();
+    tl.to(giftSection, { opacity: 0, scale: 0, duration: 0.5, ease: 'back.in(1.7)' })
+      .set(giftSection, { display: 'none' })
+      .set(envelopeSection, { display: 'flex' })
+      .to(envelopeSection, { opacity: 1, duration: 0.8, ease: 'power2.out' })
+      .to('#env-hint', { opacity: 1, duration: 0.5 }, '-=0.3');
+
+    /* gentle envelope float */
+    gsap.to(envWrap, { y: -10, duration: 2, repeat: -1, yoyo: true, ease: 'sine.inOut', delay: 1.2 });
+
+    /* activate shake after envelope is visible */
+    setTimeout(() => { shakeEnabled = true; enableShake(); }, 1400);
+}
+
+/* update hint to mention shake on touch devices */
+if ('ontouchstart' in window) {
+    document.getElementById('env-hint').textContent = 'Tap or shake to open it 📳';
+}
+
+/* ---- OPEN ENVELOPE ---- */
+let envelopeOpened = false;
+envWrap.addEventListener('click', () => {
+    if (envelopeOpened) return;
+    envelopeOpened = true;
+
+    /* hide hint & seal */
+    gsap.to('#env-hint', { opacity: 0, duration: 0.3 });
+    gsap.to('.env-seal', { scale: 0, opacity: 0, duration: 0.3 });
+    gsap.killTweensOf(envWrap); // stop floating
+
+    const tl = gsap.timeline({ onComplete: openLetterModal });
+    tl.to('.env-flap', {
+        rotationX: 180,
+        duration: 0.7,
+        ease: 'power2.inOut',
+        onStart: () => { document.querySelector('.env-flap').style.zIndex = 0; }
+    })
+    .to(envWrap, { scale: 1.05, duration: 0.3 }, '-=0.2')
+    .to(envWrap, { scale: 1, duration: 0.2 });
+});
+
+/* ---- GENTLE LETTER CONFETTI ---- */
+let letterConfettiFrame = null;
+
+function startLetterConfetti() {
+    const colors = ['#ff4d6d','#ffb3c1','#cc6bff','#e0aaff','#f9a8d4','#d946ef'];
+    function drop() {
+        confetti({
+            particleCount: 3,
+            angle: 90,
+            spread: 120,
+            startVelocity: 8,
+            decay: 0.96,
+            gravity: 0.4,
+            drift: 0,
+            ticks: 300,
+            scalar: 0.85,
+            colors,
+            origin: { x: Math.random(), y: 0 }
+        });
+        letterConfettiFrame = setTimeout(drop, 220);
+    }
+    drop();
+}
+
+function stopLetterConfetti() {
+    clearTimeout(letterConfettiFrame);
+    letterConfettiFrame = null;
+}
+
+/* ---- MUSIC ---- */
+const bgMusic  = document.getElementById('bg-music');
+const musicBtn = document.getElementById('music-btn');
+
+function startMusic() {
+    bgMusic.volume = 0.35;
+    bgMusic.play().catch(() => {}); // silently ignore autoplay block
+    musicBtn.style.display = 'flex';
+    musicBtn.textContent = '🎵';
+}
+
+function stopMusic() {
+    bgMusic.pause();
+    bgMusic.currentTime = 0;
+    musicBtn.style.display = 'none';
+}
+
+musicBtn.addEventListener('click', () => {
+    if (bgMusic.paused) {
+        bgMusic.play();
+        musicBtn.textContent = '🎵';
+    } else {
+        bgMusic.pause();
+        musicBtn.textContent = '⏸';
+    }
+});
+
+function openLetterModal() {
+    letterModal.classList.add('open');
+    gsap.fromTo(letterModal.querySelector('.letter-paper'),
+        { opacity: 0, y: 40, scale: 0.92 },
+        { opacity: 1, y: 0, scale: 1, duration: 0.6, ease: 'back.out(1.4)' }
+    );
+    startTyping();
+    startLetterConfetti();
+    startMusic();
+}
+
+/* ---- CLOSE LETTER ---- */
+closeLetter.addEventListener('click', () => {
+    stopLetterConfetti();
+    stopMusic();
+    gsap.to(letterModal.querySelector('.letter-paper'), {
+        opacity: 0, scale: 0.9, y: 30, duration: 0.35,
+        onComplete: () => letterModal.classList.remove('open')
+    });
+});
+letterModal.addEventListener('click', (e) => {
+    if (e.target === letterModal) closeLetter.click();
+});
+
+/* ---- SHAKE TO OPEN ---- */
+// Shake is only active after the envelope is visible
+let shakeEnabled = false;
+let lastX = 0, lastY = 0, lastZ = 0, lastShakeTime = 0;
+const SHAKE_THRESHOLD = 18; // m/s² delta needed
+const SHAKE_COOLDOWN  = 1500; // ms between triggers
+
+function onMotion(e) {
+    if (!shakeEnabled || envelopeOpened) return;
+    const { x, y, z } = e.accelerationIncludingGravity || {};
+    if (x == null) return;
+
+    const now = Date.now();
+    if (now - lastShakeTime < SHAKE_COOLDOWN) return;
+
+    const delta = Math.abs(x - lastX) + Math.abs(y - lastY) + Math.abs(z - lastZ);
+    lastX = x; lastY = y; lastZ = z;
+
+    if (delta > SHAKE_THRESHOLD) {
+        lastShakeTime = now;
+        // Visually jiggle the envelope then open it
+        gsap.fromTo(envWrap,
+            { x: -10 }, { x: 10, duration: 0.07, repeat: 5, yoyo: true, ease: 'none',
+              onComplete: () => { gsap.set(envWrap, { x: 0 }); envWrap.click(); }
+            }
+        );
+    }
+}
+
+// iOS 13+ requires permission for DeviceMotion
+function enableShake() {
+    if (typeof DeviceMotionEvent !== 'undefined' &&
+        typeof DeviceMotionEvent.requestPermission === 'function') {
+        DeviceMotionEvent.requestPermission()
+            .then(state => { if (state === 'granted') window.addEventListener('devicemotion', onMotion); })
+            .catch(() => {});
+    } else {
+        window.addEventListener('devicemotion', onMotion);
+    }
+}
+
+function startTyping() {
+    let i = 0;
+    letterText.textContent = '';
+    const cursor = document.createElement('span');
+    cursor.className = 'cursor';
+    letterText.appendChild(cursor);
+
+    function type() {
+        if (i < MESSAGE.length) {
+            cursor.insertAdjacentText('beforebegin', MESSAGE[i]);
+            i++;
+            setTimeout(type, 38);
+        } else {
+            cursor.remove(); // typing done, remove cursor
+            /* celebration when done */
+            setTimeout(() => confetti({ particleCount: 80, spread: 50, origin: { y: 0.3 } }), 400);
+        }
+    }
+    type();
+}
+</script>
+</body>
+</html>
